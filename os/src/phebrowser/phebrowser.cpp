@@ -899,6 +899,19 @@ private:
 			}
 		delete utf8;
 		TBuf8<600> full(iSet->iSearchTemplate);
+		// Two results pages need more than a light engine runs: Google's /search answers only a <noscript> refresh to
+		// "enable JS", and duckduckgo.com/?q= draws its results with scripts (a blank page). An engine without page
+		// scripts, or NetSurf (its QuickJS runs page scripts, but not these two pages), searches through DuckDuckGo's
+		// no-script results page instead.
+		const TUint caps = iApi ? iApi->caps : (iEngines ? iEngines->DefaultCaps() : 0);
+		TBuf<32> engine;
+		if (iApi && iApi->name)
+			engine.Copy(TPtrC8(reinterpret_cast<const TUint8*>(iApi->name)).Left(32));
+		else if (iEngines && iEngines->Count())
+			engine.Copy(iEngines->Info(iEngines->Default()).iName);
+		const TBool light = !(caps & PHE_CAP_SCRIPT) || engine.CompareF(_L("NetSurf")) == 0;
+		if (light && (full.Find(_L8("google.")) != KErrNotFound || full.Find(_L8("://duckduckgo.com/")) != KErrNotFound))
+			full = _L8("https://html.duckduckgo.com/html/?q=%s");
 		TInt p = full.Find(_L8("%s"));
 		if (p != KErrNotFound)
 			full.Replace(p, 2, enc);

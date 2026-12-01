@@ -17,8 +17,8 @@ the same engine packages.
 `os/` tree and a `registry/`. Add it after `webengine` to a board's `REPOS` in `board.conf` (or to `PHOREPOC_ADAPTATIONS` in
 a local build) and the browser is part of the image, with a ROM stub so the released SIS can update it.
 
-**Installed from Catalogue.** Every release has `browser-arm.sis` (Phorepoc phones and older Symbian^3 phones) and
-`browser-x32.sis` (the PC), built by the [release workflow](.github/workflows/release.yml) with the pdk's `package.yml`.
+**Installed from Catalogue.** Every release has `phebrowser-arm.sis` (Phorepoc phones and older Symbian^3 phones),
+`phebrowser-x32.sis` (the PC) and `phebrowser-arm64.sis` / `phebrowser-x64.sis` (the 64-bit Phorepoc images), built by the [release workflow](.github/workflows/release.yml) with the pdk's `package.yml`.
 On Phorepoc the SIS installs over the image's copy (the ROM-upgrade flag against the image's stub); uninstalling it
 brings that copy back.
 

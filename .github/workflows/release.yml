@@ -43,7 +43,7 @@ jobs:
 
   package:
     needs: version
-    uses: Phorepoc/pdk/.github/workflows/package.yml@bd510c9de6451b4a03a44b22f66a514f7e13cc85
+    uses: Phorepoc/pdk/.github/workflows/package.yml@f17f39ab6cb0e60739d7384226f3aa29cb814a15
     with:
       version: ${{ needs.version.outputs.version }}
     permissions:

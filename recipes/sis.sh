@@ -9,7 +9,8 @@
 # it brings that back); on a phone without one it is an ordinary install. The version is the release's.
 set -eu
 ARCH=${PHOREPOC_ARCH:-x32}
-# ARM: self-signed (a stock Symbian^3 installer refuses an unsigned package; a self-signed one asks once); x32: unsigned (Phorepoc only)
+# ARM: self-signed (a stock Symbian^3 installer refuses an unsigned package; a self-signed one asks once); x32, arm64, x64:
+# unsigned (Phorepoc only; make_sis reads the 64-bit images by PHOREPOC_ARCH)
 if [ "$ARCH" = arm ]; then KEY=phebrowser_arm; AFL=--arm; else KEY=phebrowser; AFL=--unsigned; fi
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 LIC=

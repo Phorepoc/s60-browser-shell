@@ -17,6 +17,7 @@
 #include <akndoc.h>
 #include <aknappui.h>
 #include <aknquerydialog.h>
+#include <aknmessagequerydialog.h>
 #include <aknnotewrappers.h>
 #include <aknsutils.h>
 #include <coecntrl.h>
@@ -45,6 +46,7 @@
 #include "pb_theme.h"
 #include "pb_engines.h"
 #include "pb_enginehost.h"
+#include "pb_connection.h"
 #ifdef PHEBROWSER_STKDUMP
 #include "pb_stkdump.h"
 #endif
@@ -108,6 +110,25 @@ static const TPbSearch KSearches[] =
 static const TInt KSearchCount = sizeof(KSearches) / sizeof(KSearches[0]);   // + "Custom..." as the last row
 
 static TPtrC8 P8(const char* aS) { return TPtrC8((const TUint8*)aS, User::StringLength((const TUint8*)aS)); }
+
+// ---- a downloaded certificate goes to the certificate saver, which shows it and asks what it may be trusted for ----------------
+static TBool OpenCertificate(const TDesC& aFile)
+	{
+#ifndef PHEBROWSER_NO_STORE      // (stock phone firmware does not serve these ordinals, see StartStore)
+	RApaLsSession ls;
+	if (ls.Connect() != KErrNone)
+		return EFalse;
+	TThreadId id;
+	_LIT8(KCert, "application/x-x509-ca-cert");
+	const TInt err = ls.StartDocument(aFile, TDataType(KCert), id);
+	ls.Close();
+	PbTrace("PH: [phebrowser] certificate handed to the saver: %d", err);
+	return err == KErrNone;
+#else
+	(void)aFile;
+	return EFalse;
+#endif
+	}
 
 // ---- downloads go to E:\Downloads, else C:\data\Downloads --------------------------------------------------------------------
 static void DownloadDir(RFs& aFs, TDes& aOut)
@@ -1054,6 +1075,9 @@ private:
 				tab.iSecurity = e.b;
 				FetchStr(e.view, PHE_STR_URL, tab.iUrl);
 				break;
+			case PHE_EV_SECURITY:
+				tab.iSecurity = e.b;
+				break;
 			case PHE_EV_TITLE:
 				FetchStr(e.view, PHE_STR_TITLE, tab.iTitle);
 				break;
@@ -1089,6 +1113,11 @@ private:
 				TPbDownload d;
 				d.iId = e.id;
 				d.iPath = path;
+				TBuf<64> mime;
+				FetchStr(e.view, PHE_STR_DL_MIME, mime);
+				d.iCert = mime.MatchF(_L("application/*x509*-cert*")) == 0 || mime.MatchF(_L("application/pkix-cert*")) == 0
+						  || name.MatchF(_L("*.cer")) >= 0 || name.MatchF(_L("*.crt")) >= 0 || name.MatchF(_L("*.der")) >= 0
+						  || name.MatchF(_L("*.pem")) >= 0;
 				iDownloads.Append(d);
 				TBuf8<256> p8;
 				p8.Copy(path.Left(256));
@@ -1111,8 +1140,11 @@ private:
 							msg.Format(_L("Saved to %S"), &iDownloads[i].iPath);
 						else
 							msg.Format(_L("Download failed (%d)"), e.a);
-						Note(msg);
+						const TBool cert = e.a == 0 && iDownloads[i].iCert;
+						const TFileName saved(iDownloads[i].iPath);
 						iDownloads.Remove(i);
+						if (!cert || !OpenCertificate(saved))
+							Note(msg);
 						break;
 						}
 				break;
@@ -1674,8 +1706,39 @@ private:
 		if (iEditing && !iPageInput && !iSecretMode)
 			iEdit->SelectAllL();
 		}
+	// the padlock at the start of the address field (DrawAddress); a finger is wider than the sign
+	TRect LockRect(const TPbLayout& l) const
+		{
+		TRect r = FieldRect(l);
+		r.iBr.iX = r.iTl.iX + r.Height() + 4;
+		return r;
+		}
+	TBool HasPage() const { return iCur >= 0 && iTabs[iCur].iUrl.Length() > 0; }
+	void ConnectionDetailsL()
+		{
+		if (!HasPage() || !iApi)
+			return;
+		CPbText* text = PbConnection::TextLC(iApi, iTabs[iCur].iView, iTabs[iCur].iSecurity, iTabs[iCur].iUrl);
+		TPtrC shown(text->Text());                 // (the dialog takes a modifiable reference)
+		CAknMessageQueryDialog* d = CAknMessageQueryDialog::NewL(shown);
+		d->ExecuteLD(R_PHEBROWSER_CONNECTION);
+		CleanupStack::PopAndDestroy(text);
+		}
+
 	void HandlePointerEventL(const TPointerEvent& aE)
 		{
+		if (!iEditing && iMode == EModeBrowse && HasPage() && aE.iType == TPointerEvent::EButton1Down && LockRect(Layout()).Contains(aE.iPosition))
+			{ iLockTouch = ETrue; return; }
+		if (iLockTouch)
+			{
+			if (aE.iType == TPointerEvent::EButton1Up)
+				{
+				iLockTouch = EFalse;
+				if (LockRect(Layout()).Contains(aE.iPosition))
+					ConnectionDetailsL();
+				}
+			return;
+			}
 		if (!iEditing && iMode == EModeBrowse && PinchPointerL(aE))
 			return;
 		if (aE.iType == TPointerEvent::EButton1Down && !iEditing)
@@ -1956,7 +2019,7 @@ private:
 	const PheWebEngineApi* iApi = NULL;
 	CPbSettings* iSet = NULL;
 	RArray<TPbTab> iTabs;
-	struct TPbDownload { TUint iId; TFileName iPath; };
+	struct TPbDownload { TUint iId; TFileName iPath; TBool iCert; };
 	RArray<TPbDownload> iDownloads;   // accepted downloads still running: their paths for the "saved" note
 	TInt iCur = -1;
 	TPbMode iMode = EModeBrowse;
@@ -1986,6 +2049,7 @@ private:
 	TBool iFocusMuted = EFalse;              // a page field was just committed: ignore focus reports until the next touch
 	TBool iPageInput = EFalse;               // the editor is typing into a page field (PHE_EV_FOCUS), not the address
 	TBool iStartTouch = EFalse;
+	TBool iLockTouch = EFalse;                 // a touch that began on the padlock
 	CFont* iSmall = NULL;                    // the address-field font
 	TInt iDragY = 0, iDragX = 0, iGridScroll = 0;
 	TBool iPinch = EFalse;
@@ -2086,6 +2150,8 @@ public:
 	void DynInitMenuPaneL(TInt aResourceId, CEikMenuPane* aPane)
 		{
 		if (aResourceId == R_PHEBROWSER_MENU_PANE)
+			aPane->SetItemDimmed(EPheBrCmdConnection, !iView->HasPage());
+		if (aResourceId == R_PHEBROWSER_MENU_PANE)
 			aPane->SetItemTextL(EPheBrCmdBarToggle, iView->BarAtBottom() ? _L("Move bar to top") : _L("Move bar to bottom"));
 		}
 	void HandleCommandL(TInt aCommand)
@@ -2100,6 +2166,7 @@ public:
 		case EPheBrCmdBarToggle: iView->ToggleBar(); break;
 		case EPheBrCmdFind: iView->FindDemo(); break;
 		case EPheBrCmdGetEngine: StartStore(); break;
+		case EPheBrCmdConnection: iView->ConnectionDetailsL(); break;
 		case EAknSoftkeyBack:
 			if (!iView->GoBackIfPossible())
 				Exit();

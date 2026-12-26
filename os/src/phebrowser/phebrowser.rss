@@ -5,8 +5,9 @@
 NAME PHBR
 
 #include <eikon.rh>
-#include <avkon.rh>
 #include <avkon.rsg>
+#include <avkon.rh>
+#include <avkon.hrh>
 #include <appinfo.rh>
 #include "phebrowser.hrh"
 
@@ -33,9 +34,32 @@ RESOURCE MENU_PANE r_phebrowser_menu_pane
 		MENU_ITEM { command = EPheBrCmdCloseTab; txt = "Close tab"; },
 		MENU_ITEM { command = EPheBrCmdNextTab; txt = "Next tab"; },
 		MENU_ITEM { command = EPheBrCmdFind; txt = "Find in page"; },
+		MENU_ITEM { command = EPheBrCmdConnection; txt = "Connection details"; },
 		MENU_ITEM { command = EPheBrCmdBarToggle; txt = "Move bar to bottom"; },
 		MENU_ITEM { command = EPheBrCmdGetEngine; txt = "Get a browser engine"; },
 		MENU_ITEM { command = EAknSoftkeyExit; txt = "Exit"; }
+		};
+	}
+
+// the padlock's details: a text that scrolls
+RESOURCE DIALOG r_phebrowser_connection
+	{
+	flags = EGeneralQueryFlags;
+	buttons = R_AVKON_SOFTKEYS_OK_EMPTY;
+	items =
+		{
+		DLG_LINE
+			{
+			type = EAknCtPopupHeadingPane;
+			id = EAknMessageQueryHeaderId;
+			control = AVKON_HEADING { label = "Connection details"; };
+			},
+		DLG_LINE
+			{
+			type = EAknCtMessageQuery;
+			id = EAknMessageQueryContentId;
+			control = AVKON_MESSAGE_QUERY { };
+			}
 		};
 	}
 

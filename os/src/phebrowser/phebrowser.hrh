@@ -14,7 +14,8 @@ enum TPheBrowserCommand
 	EPheBrCmdNextTab,
 	EPheBrCmdBarToggle,
 	EPheBrCmdFind,
-	EPheBrCmdGetEngine
+	EPheBrCmdGetEngine,
+	EPheBrCmdConnection
 	};
 
 #endif

@@ -901,14 +901,18 @@ private:
 		iTabs[iCur].iUrl.Copy(u.Left(Min(u.Length(), 200)));
 		iTabs[iCur].iLoading = ETrue;
 		iTabs[iCur].iFailCode = 0;
+		iTabs[iCur].iSecurity = PHE_SEC_NONE;                        // the padlock was the old page's: nobody has answered for this address yet
 		iApi->load(iTabs[iCur].iView, u.Ptr(), u.Length());
 		}
 	void PageUrl(PheView aView, TPbTab& aTab)
 		{
 		TBuf<200> url;
 		FetchStr(aView, PHE_STR_URL, url);
-		if (url.Length() && url.CompareF(_L("about:blank")) != 0)
+		if (url.Length() && url.CompareF(_L("about:blank")) != 0 && url.Left(12).CompareF(_L("about:query/")) != 0)   // (the engine's own error page)
+			{
 			aTab.iUrl = url;
+			aTab.iSecurity = PbConnection::Security(iApi, aView);
+			}
 		}
 	void SearchUrl(TDes& aQuery)
 		{
@@ -1075,6 +1079,7 @@ private:
 				break;                                     // empty editor then stayed open over the next page)
 			case PHE_EV_FAILED:
 				tab.iFailCode = e.a ? e.a : -1;
+				tab.iSecurity = PbConnection::Security(iApi, e.view);   // not the page before it; a certificate that was refused is still shown as such
 				page = ETrue;
 				break;
 			case PHE_EV_COMMIT:

@@ -218,6 +218,15 @@ namespace PbConnection
 				&& aApi->get_connection && aApi->get_certificate;
 		}
 
+	// What the engine knows about the page a view shows now; no level = no padlock
+	inline TInt Security(const PheWebEngineApi* aApi, PheView aView)
+		{
+		PheConnection con;
+		Mem::FillZ(&con, sizeof con);
+		con.size = sizeof con;
+		return Offered(aApi) && aApi->get_connection(aView, &con) == 0 ? con.security : PHE_SEC_NONE;
+		}
+
 	// The whole text for a view; on the cleanup stack
 	inline CPbText* TextLC(const PheWebEngineApi* aApi, PheView aView, TInt aSecurity, const TDesC& aUrl)
 		{
@@ -235,9 +244,9 @@ namespace PbConnection
 		case PHE_SEC_MIXED: out->AddL("The page is encrypted, but parts of it came over a connection that is not.\n"); break;
 		case PHE_SEC_BROKEN: out->AddL("The site's certificate could not be verified. Somebody else may be answering in its place.\n"); break;
 		default:
-			// (the engine has no level while one page takes the place of another)
+			// (the engine has no level while one page takes the place of another, nor when the site did not answer)
 			if (aUrl.Left(6).CompareF(_L("https:")) == 0)
-				out->AddL("The page is still loading, nothing is known about its connection yet.\n");
+				out->AddL("Nothing is known about the connection: the page is still loading or could not be opened.\n");
 			else if (aUrl.Left(5).CompareF(_L("http:")) == 0)
 				out->AddL("The connection is not encrypted. What is sent and received can be read and changed on the way.\n");
 			else

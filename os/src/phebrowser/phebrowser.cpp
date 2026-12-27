@@ -903,6 +903,13 @@ private:
 		iTabs[iCur].iFailCode = 0;
 		iApi->load(iTabs[iCur].iView, u.Ptr(), u.Length());
 		}
+	void PageUrl(PheView aView, TPbTab& aTab)
+		{
+		TBuf<200> url;
+		FetchStr(aView, PHE_STR_URL, url);
+		if (url.Length() && url.CompareF(_L("about:blank")) != 0)
+			aTab.iUrl = url;
+		}
 	void SearchUrl(TDes& aQuery)
 		{
 		TBuf8<400> enc;
@@ -1129,6 +1136,7 @@ private:
 				}
 				break;
 			case PHE_EV_DOWNLOAD_DONE:               // a = 0 saved, else an error code
+				PageUrl(e.view, tab);                // (the page stayed: its address, not the file's)
 				for (TInt i = 0; i < iDownloads.Count(); ++i)
 					if (iDownloads[i].iId == e.id)
 						{

@@ -1,7 +1,7 @@
 // Copyright The Phorepoc Authors
 // SPDX-License-Identifier: EPL-2.0 OR GPL-2.0-or-later
 
-// pb_enginehost.h -- engine discovery and loading for the browser frontend (docs/phorepoc/browser-frontend.md 3.1):
+// pb_enginehost.h -- engine discovery and loading for the browser frontend:
 //   * CPbEngines lists the installed engine packages (ECom implementations of PHE_WEBENGINE_ECOM_IFACE_UID) WITHOUT loading them,
 //     keeps the user's default engine (by implementation uid) and instantiates the chosen one on demand;
 //   * the built-in dummy engine is the last entry in a PHEBROWSER_DUMMY (development) build;

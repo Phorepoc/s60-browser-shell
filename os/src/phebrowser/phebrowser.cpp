@@ -8,7 +8,7 @@
 //   * light / dark / follow-system themes (pb_theme.h holds every colour);
 //   * first-launch search-engine choice (no preselected default) and address -> URL or search;
 //   * the built-in dummy engine (pb_dummy.cpp), so it runs without WebKit or NetSurf.
-// Not here yet (docs/phorepoc/browser-frontend.md section 7): bookmarks/history/downloads screens, the find bar, ECom
+// Not here yet: bookmarks/history/downloads screens, the find bar, ECom
 // discovery of downloadable engines, bar auto-hide, pinch zoom, dialogs from the engine, CenRep.
 #include <e32debug.h>
 #include <e32math.h>
